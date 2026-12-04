@@ -2,6 +2,12 @@
   "version": 1,
   "exceptions": [
     {
+      "package": "cross-spawn",
+      "version": "7.1.2",
+      "reason": "Patches Windows command and argument injection (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) for MCP SDK and tooling callers on 7.x.",
+      "expiresAt": "2026-12-06T03:57:00.653Z"
+    },
+    {
       "package": "body-parser",
       "version": "2.4.0",
       "reason": "Security fix for GHSA-27r3-jxmh-p828; 2.4.0 is the first compatible fixed release. Expires at its natural seven-day eligibility.",
