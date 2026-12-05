@@ -2,6 +2,12 @@
 
 User-facing changes by release.
 
+## 2.0.18 - 2026-12-05
+
+### Fixed
+
+- Replace four CommonJS imports flagged by Obsidian's plugin review. The release check now catches this import style before publication (#310).
+
 ## 2.0.17 - 2026-12-05
 
 ### Fixed
