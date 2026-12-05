@@ -1070,6 +1070,20 @@ describe('ClaudeExecutionBackend', () => {
     expect(fixture.stored).toHaveLength(0);
   });
 
+  it('recovers a confirmed answer when no final SDK event arrives before the timeout', async () => {
+    const fixture = createFixture({
+      reconciliation: { kind: 'answer', answer: { text: 'Recovered', messageId: 'msg-1', assistantUuid: 'answer-1' } },
+    });
+    const session = await createSession(fixture.backend, 'native-session');
+    const events = collectEvents(session.createRun(request('1', 'default')));
+    await waitFor(() => fixture.query.received.length === 1);
+    fixture.scheduler.fireWithin(60_000);
+    const captured = await events;
+    expectTerminal(captured, 'succeeded', 'completed');
+    expect(fixture.stored.map(result => result.output)).toEqual(['Recovered']);
+    expect(fixture.query.interrupt).not.toHaveBeenCalled();
+  });
+
   it('treats background task levels as unowned process state until an edge establishes identity', async () => {
     const fixture = createFixture({
       invocations: {
