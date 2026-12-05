@@ -36,7 +36,7 @@ await (process.env.GUARD_SCENARIO === 'parallel' ? Promise.all([runTool('edit-1'
 process.stdout.write(JSON.stringify({type:'result', subtype:'success', finalText:'Done'}) + '\\n');
 `;
 
-type TracedHandle = CommandcodeProcessHandle & { trace: string[] };
+type TracedHandle = CommandcodeProcessHandle & { trace: string[]; toolQueued: Promise<void> };
 
 class TracingProcessAdapter extends NodeLocalShellProcessAdapter {
   constructor(private readonly trace: string[]) { super(); }
@@ -69,10 +69,13 @@ function phase<T>(handle: TracedHandle, name: string, promise: Promise<T>, timeo
 }
 
 async function waitForApproval(handle: TracedHandle, opened: Promise<void>): Promise<void> {
-  await phase(handle, 'CLI startup', handle.started, 60_000);
-  await phase(handle, 'Approval request', Promise.race([opened, handle.completed.then(exit => {
+  const approval = Promise.race([opened, handle.completed.then(exit => {
     throw new Error(`CLI exited with code ${exit.code} before opening an approval.`);
-  })]), 5_000);
+  })]);
+  // Process creation precedes CLI initialization. The IPC request can also
+  // arrive before the queued event reaches the parent through stdout.
+  await phase(handle, 'CLI startup', Promise.race([handle.toolQueued, approval]), 60_000);
+  await phase(handle, 'Approval request', approval, 5_000);
 }
 
 describe.each(['1.53.0', '1.66.0', '1.88.5'])('Command Code %s Safe process guard', version => {
@@ -99,12 +102,17 @@ describe.each(['1.53.0', '1.66.0', '1.88.5'])('Command Code %s Safe process guar
   const contents = () => readFileSync(join(directory, 'Note.md'), 'utf8');
   const start = (approve: CommandcodeApprovalHandler, scenario = '') => {
     const trace: string[] = [];
+    let markToolQueued!: () => void;
+    const toolQueued = new Promise<void>(resolve => { markToolQueued = resolve; });
     const command = join(directory, 'dist/index.mjs');
     const processHandle = new NodeCommandcodeProcessRunner(new TracingProcessAdapter(trace)).start({
       command, cwd: directory,
       environment: { ...commandcodeEnvironment({}, command), GUARD_SCENARIO: scenario, NODE_DEBUG: 'net' },
       prompt: 'Edit Note.md', permissionMode: 'normal',
-    }, event => { trace.push(`event: ${String(event.type)}`); }, () => undefined, async (request, signal) => {
+    }, event => {
+      trace.push(`event: ${String(event.type)}`);
+      if (event.type === 'tool_queued') markToolQueued();
+    }, () => undefined, async (request, signal) => {
       trace.push('approval opened');
       try {
         const allowed = await approve(request, signal);
@@ -115,7 +123,7 @@ describe.each(['1.53.0', '1.66.0', '1.88.5'])('Command Code %s Safe process guar
         throw error;
       }
     });
-    const handle = { ...processHandle, trace };
+    const handle = { ...processHandle, trace, toolQueued };
     void handle.started.then(() => trace.push('started'), error => trace.push(`startup error: ${String(error)}`));
     void handle.completed.then(exit => trace.push(`completed: ${exit.code}`), error => trace.push(`completion error: ${String(error)}`));
     handles.push(handle);
