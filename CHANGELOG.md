@@ -2,6 +2,17 @@
 
 User-facing changes by release.
 
+## 2.0.17 - 2026-12-05
+
+### Fixed
+
+- Recover a missing Claude reply when the session history confirms which message it answers. If part of the reply is already visible, Grimoire adds only the missing text (#303, #308).
+- Update `cross-spawn` to address Windows command and argument handling vulnerabilities (#307).
+
+### Improved
+
+- Update the Claude Agent SDK to 0.3.330 and the OpenCode client to 2.4.0 (#305, #306).
+
 ## 2.0.16 - 2026-11-28
 
 ### Fixed
