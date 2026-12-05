@@ -35,11 +35,11 @@ type LegacySseTransportConstructor = new (
   options?: StreamableHttpTransportOptions,
 ) => Transport;
 
-function createLegacySseTransport(url: URL, options: StreamableHttpTransportOptions): Transport {
+async function createLegacySseTransport(url: URL, options: StreamableHttpTransportOptions): Promise<Transport> {
   // Legacy SSE MCP servers still need the SDK's deprecated compatibility transport.
-  const module = require('@modelcontextprotocol/sdk/client/sse') as {
+  const module: {
     SSEClientTransport: LegacySseTransportConstructor;
-  };
+  } = await import('@modelcontextprotocol/sdk/client/sse');
   return new module.SSEClientTransport(url, options);
 }
 
@@ -253,7 +253,7 @@ export async function testMcpServer(server: ManagedMcpServer): Promise<McpTestRe
         requestInit: config.headers ? { headers: config.headers } : undefined,
       };
       transport = type === 'sse'
-        ? createLegacySseTransport(url, options)
+        ? await createLegacySseTransport(url, options)
         : new StreamableHTTPClientTransport(url, options);
     }
   } catch (error) {

@@ -174,6 +174,7 @@ describe('Obsidian review gate', () => {
       '--max-warnings=0',
       '--rule',
       '@typescript-eslint/no-deprecated:error',
+      '@typescript-eslint/no-require-imports:error',
       '@typescript-eslint/no-unsafe-assignment:error',
       '@typescript-eslint/no-unsafe-return:error',
       '@typescript-eslint/no-unsafe-call:error',
