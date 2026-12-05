@@ -1,5 +1,9 @@
 import '@/providers';
 
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+
 import type { Options, SDKMessage, SDKUserMessage } from '@anthropic-ai/claude-agent-sdk';
 import { TestDurableStorage } from '@test/unit/core/persistence/TestDurableStorage';
 
@@ -13,6 +17,7 @@ import { ClaudeContentPresenter } from '@/providers/claude/execution/ClaudeConte
 import { CLAUDE_EXECUTION_DESCRIPTOR } from '@/providers/claude/execution/ClaudeExecutionBackend';
 import { ClaudeExecution } from '@/providers/claude/execution/ClaudeExecutionComposition';
 import type { ClaudeSdkQueryFunction } from '@/providers/claude/execution/ClaudeSdkExecutionAdapter';
+import { getSDKSessionPath } from '@/providers/claude/history/sdkSessionPaths';
 import { updateClaudeProviderSettings } from '@/providers/claude/settings';
 
 jest.mock('@/providers/claude/app/ClaudeWorkspaceServices');
@@ -83,6 +88,8 @@ describe('Claude execution composition', () => {
   function createFakeSdk(script: {
     readonly beforeFirstResult?: Promise<void>;
     readonly answers?: readonly string[];
+    readonly writeSecondTurnHistory?: (first: string, second: string) => Promise<void>;
+    readonly keepQueryOpen?: boolean;
     readonly startupError?: Error;
     readonly askAbout?: { readonly toolName: string; readonly input: Record<string, unknown> };
     readonly toolCall?: { readonly id: string; readonly name: string };
@@ -101,7 +108,9 @@ describe('Claude execution composition', () => {
       startedWith.push(input.options);
       const messages = (async function* respond(): AsyncGenerator<SDKMessage> {
         let index = 0;
+        let firstId = '';
         for await (const sent of input.prompt) {
+          if (index === 0) firstId = sent.uuid!;
           const answer = script.answers?.[index] ?? 'the answer';
           yield {
             type: 'system',
@@ -152,10 +161,24 @@ describe('Claude execution composition', () => {
             event: {
               type: 'content_block_delta',
               index: 0,
-              delta: { type: 'text_delta', text: answer },
+              delta: { type: 'text_delta', text: script.writeSecondTurnHistory && index === 1 ? 'Second' : answer },
             },
           } as unknown as SDKMessage;
           if (index === 0) await script.beforeFirstResult;
+          if (index === 1 && script.writeSecondTurnHistory) {
+            await script.writeSecondTurnHistory(firstId, sent.uuid!);
+            if (script.keepQueryOpen) {
+              yield {
+                type: 'assistant', uuid: `reply-${sent.uuid}`, session_id: 'native-session',
+                parent_tool_use_id: null,
+                message: { id: `msg-${sent.uuid}`, role: 'assistant', stop_reason: 'end_turn',
+                  content: [{ type: 'text', text: answer }] },
+              } as unknown as SDKMessage;
+              index++;
+              continue;
+            }
+            return; // The SDK connection closed before delivering the result.
+          }
           yield {
             type: 'result',
             subtype: 'success',
@@ -250,6 +273,48 @@ describe('Claude execution composition', () => {
     }
     return collected;
   }
+
+  it.each([false, true])('recovers only turn two with a late first reply (query stays open: %s)', async keepQueryOpen => {
+    const configDir = await mkdtemp(join(tmpdir(), 'grimoire-303-'));
+    const workspace = getClaudeWorkspaceServices(createPlugin());
+    (getClaudeWorkspaceServices as jest.Mock).mockReturnValue({ ...workspace, getClaudeConfigDir: () => configDir });
+    const { execution, host, startedWith } = await createHarness(createPlugin(), {
+      answers: ['First answer', 'Second answer'],
+      keepQueryOpen,
+      writeSecondTurnHistory: async (first, second) => {
+        const sessionId = 'native-session';
+        const path = getSDKSessionPath('/vault', sessionId, { environment: { CLAUDE_CONFIG_DIR: configDir } });
+        const turn = (inputId: string, output: string) => [
+          { type: 'assistant', uuid: `reply-${inputId}`, parentUuid: inputId,
+            message: { role: 'assistant', id: `msg-${inputId}`, stop_reason: 'end_turn', content: [{ type: 'text', text: output }] } },
+          { type: 'system', subtype: 'stop_hook_summary', preventedContinuation: false,
+            uuid: `stop-${inputId}`, parentUuid: `reply-${inputId}` },
+        ];
+        const rows = [
+          { type: 'user', uuid: first, parentUuid: null, message: { role: 'user', content: 'Continue' } },
+          { type: 'user', uuid: second, parentUuid: first, message: { role: 'user', content: 'Continue' } },
+          ...turn(second, 'Second answer'), ...turn(first, 'First answer'),
+        ];
+        await mkdir(dirname(path), { recursive: true });
+        await writeFile(path, rows.map(row => JSON.stringify({ ...row, sessionId })).join('\n') + '\n');
+      },
+    });
+    try {
+      const runtime = execution.createRuntime();
+      for (const expected of ['First answer', 'Second answer']) {
+        const chunks = await drain(runtime.query(runtime.prepareTurn({ text: 'Continue' })));
+        expect(chunks.filter(chunk => chunk.type === 'text').map(chunk => chunk.content).join('')).toBe(expected);
+        expect(chunks.some(chunk => chunk.type === 'error')).toBe(false);
+      }
+      await drain(runtime.query(runtime.prepareTurn({ text: 'Next turn' })));
+      expect(startedWith).toHaveLength(2);
+      expect(startedWith[1].resume).toBe('native-session');
+    } finally {
+      execution.dispose();
+      await host.dispose();
+      await rm(configDir, { recursive: true, force: true });
+    }
+  });
 
   it('renders a startup diagnostic once and logs the original cause through the host', async () => {
     const plugin = createPlugin();

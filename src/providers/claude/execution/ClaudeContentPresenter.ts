@@ -2,6 +2,7 @@ import type { SDKMessage } from '@anthropic-ai/claude-agent-sdk';
 
 import type { ChatTurnMetadata } from '../../../core/runtime/types';
 import type { StreamChunk } from '../../../core/types';
+import { isRecord } from '../../../utils/records';
 import { isContextWindowEvent, isSessionInitEvent, isStreamChunk } from '../sdk/typeGuards';
 import { createClaudeTaskPlanState } from '../stream/claudeTaskPlanState';
 import {
@@ -81,6 +82,8 @@ export class ClaudeContentPresenter {
   private metadata: ChatTurnMetadata = {};
   private bufferedUsage: Extract<StreamChunk, { type: 'usage' }> | undefined;
   private sawStreamText = false;
+  private renderedMessageId?: string;
+  private renderedText = '';
   private sawStreamThinking = false;
   private failure: string | undefined;
 
@@ -137,6 +140,8 @@ export class ClaudeContentPresenter {
   /** Resets what only holds within one turn. */
   beginTurn(): void {
     this.sawStreamText = false;
+    this.renderedMessageId = undefined;
+    this.renderedText = '';
     this.sawStreamThinking = false;
     // Cleared here rather than when it is read: a turn that succeeds after one
     // that failed must not describe its own terminal with the last turn's
@@ -148,6 +153,14 @@ export class ClaudeContentPresenter {
   }
 
   present(payload: unknown): readonly StreamChunk[] {
+    if (isRecord(payload) && payload.type === 'grimoire_recovered_answer'
+      && typeof payload.text === 'string' && typeof payload.assistantUuid === 'string') {
+      this.metadata = { ...this.metadata, assistantMessageId: payload.assistantUuid };
+      const sameMessage = !this.renderedMessageId || this.renderedMessageId === payload.messageId;
+      const text = sameMessage && payload.text.startsWith(this.renderedText)
+        ? payload.text.slice(this.renderedText.length) : payload.text;
+      return text ? [{ type: 'text', content: text }] : [];
+    }
     if (typeof payload === 'object' && payload !== null
       && 'type' in payload && payload.type === 'grimoire_turn_boundary') {
       this.beginTurn();
@@ -173,6 +186,14 @@ export class ClaudeContentPresenter {
     }
     if (message.type === 'assistant' && typeof message.uuid === 'string' && message.uuid) {
       this.metadata = { ...this.metadata, assistantMessageId: message.uuid };
+    }
+    if ((message.type === 'stream_event' || message.type === 'assistant') && !message.parent_tool_use_id) {
+      const id = message.type === 'assistant' ? message.message?.id
+        : message.event.type === 'message_start' ? message.event.message.id : undefined;
+      if (id) {
+        if (this.renderedMessageId && this.renderedMessageId !== id) this.renderedText = '';
+        this.renderedMessageId = id;
+      }
     }
     const chunks: StreamChunk[] = [];
     for (const event of transformSDKMessage(message, this.transformOptions())) {
@@ -200,6 +221,7 @@ export class ClaudeContentPresenter {
         // the second one.
         if (event.type === 'text') {
           this.sawStreamText = true;
+          if (message.event.type === 'content_block_delta') this.renderedText += event.content;
           continue;
         }
         if (event.type === 'thinking') {
@@ -214,6 +236,7 @@ export class ClaudeContentPresenter {
         if (event.type === 'text' && this.sawStreamText) {
           continue;
         }
+        if (event.type === 'text') this.renderedText += event.content;
         if (event.type === 'thinking' && this.sawStreamThinking) {
           continue;
         }

@@ -2,6 +2,12 @@
   "version": 1,
   "exceptions": [
     {
+      "package": "minimatch",
+      "version": "11.0.10",
+      "reason": "First fixed release for GHSA-3924-r96c-gp9w in the development tooling graph.",
+      "expiresAt": "2026-12-07T19:39:15.988Z"
+    },
+    {
       "package": "cross-spawn",
       "version": "7.1.2",
       "reason": "Patches Windows command and argument injection (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) for MCP SDK and tooling callers on 7.x.",

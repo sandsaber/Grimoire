@@ -40,7 +40,6 @@ import {
   ClaudeExecutionBackend,
   type ClaudeExecutionBackendContext,
   type ClaudeExecutionQueryFactory,
-  type ClaudeExecutionReconciler,
 } from '@/providers/claude/execution/ClaudeExecutionBackend';
 import {
   ClaudeExecutionRequests,
@@ -54,6 +53,7 @@ import {
   type ClaudeSdkQueryFunction,
 } from '@/providers/claude/execution/ClaudeSdkExecutionAdapter';
 import { ClaudeTaskOutputLoader } from '@/providers/claude/execution/ClaudeTaskOutputLoader';
+import { readClaudeTurnAnswer } from '@/providers/claude/execution/ClaudeTranscriptRecovery';
 import { createStopSubagentHook } from '@/providers/claude/hooks/SubagentHooks';
 import { encodeClaudeTurn } from '@/providers/claude/prompt/ClaudeTurnEncoder';
 import { QueryOptionsBuilder } from '@/providers/claude/runtime/ClaudeQueryOptionsBuilder';
@@ -216,7 +216,17 @@ export class ClaudeExecution {
       interactionBridge: this.interactions,
       resultSink: new ClaudeProjectionResultSink(),
       taskResultLoader: new ClaudeTaskOutputLoader(),
-      reconciler: unknownReconciler(),
+      reconciler: {
+        reconcile: async ({ nativeSessionRef, userMessageId, singleInput }) => {
+          const vault = getVaultPath(this.plugin.app);
+          if (vault && singleInput) {
+            const dir = getClaudeWorkspaceServices(this.plugin).getClaudeConfigDir();
+            const answer = await readClaudeTurnAnswer(vault, dir, nativeSessionRef, userMessageId);
+            if (answer) return { kind: 'answer', answer };
+          }
+          return { kind: 'unknown', effectsPossible: true };
+        },
+      },
       auxiliaryQueries: new ClaudeAuxiliaryQuery(
         {
           // Auxiliary work — titles, refinement, inline edits — still runs on
@@ -586,17 +596,6 @@ export class ClaudeExecution {
       hooks: { Stop: [createStopSubagentHook(() => ({ hasRunning: false }))] },
     };
   }
-}
-
-/**
- * What is known about a run this process did not see finish: nothing.
- *
- * The SDK's transcript could answer it — the reconciler's whole point is to
- * read that file — and until it does, the honest evidence is `unknown` with
- * effects possible, which is what makes the kernel refuse to re-dispatch.
- */
-function unknownReconciler(): ClaudeExecutionReconciler {
-  return { reconcile: async () => ({ kind: 'unknown', effectsPossible: true }) };
 }
 
 function opaqueId(prefix: string): string {

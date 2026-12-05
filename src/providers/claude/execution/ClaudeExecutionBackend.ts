@@ -50,6 +50,7 @@ import {
 } from '../runtime/claudeAskUserQuestion';
 import type { EffortLevel } from '../types/models';
 import { ClaudeExecutionMessageChannel } from './ClaudeExecutionMessageChannel';
+import type { ClaudeTranscriptAnswer } from './ClaudeTranscriptRecovery';
 
 export type ClaudeSessionIntent =
   | { readonly kind: 'new' }
@@ -211,6 +212,7 @@ export interface ClaudeTaskResultLoader {
 }
 
 export type ClaudeReconciliationEvidence =
+  | { readonly kind: 'answer'; readonly answer: ClaudeTranscriptAnswer }
   | { readonly kind: 'terminal'; readonly terminal: RunTerminal }
   | { readonly kind: 'unknown'; readonly effectsPossible: boolean };
 
@@ -218,6 +220,8 @@ export interface ClaudeExecutionReconciler {
   reconcile(input: {
     readonly nativeSessionRef: string;
     readonly userMessageId: string;
+    /** A cold recovery record cannot prove that no follow-up input was admitted. */
+    readonly singleInput?: boolean;
   }): Promise<ClaudeReconciliationEvidence>;
 }
 
@@ -467,10 +471,13 @@ ExecutionRecoveryPort {
     }
     const session = this.sessions.get(String(query.executionSessionId));
     const activeRun = session?.activeExecutionRun;
-    if (activeRun?.runId === query.runId
-      && activeRun.nativeRunRef === query.nativeRunRef
-      && session?.isAttached(activeRun)) {
-      return { kind: 'running', sessionInstanceId: session.sessionInstanceId };
+    if (session?.sessionInstanceId === query.sessionInstanceId && activeRun?.runId === query.runId
+      && activeRun.nativeRunRef === query.nativeRunRef) {
+      // The registry also reconciles on connection loss. Join the live owner's
+      // history read so a cold "unknown" cannot close the chat before its reply.
+      const completing = activeRun.completionEvidence;
+      if (completing) return completing;
+      if (session.isAttached(activeRun)) return { kind: 'running', sessionInstanceId: session.sessionInstanceId };
     }
     if (!query.nativeSessionRef || !query.nativeRunRef) {
       return { kind: 'unknown', effectsPossible: true };
@@ -483,7 +490,7 @@ ExecutionRecoveryPort {
       this.context.scheduler,
       this.context.recoveryTimeoutMs ?? 2_000,
     );
-    if (!evidence) {
+    if (!evidence || evidence.kind === 'answer') {
       return { kind: 'unknown', effectsPossible: true };
     }
     return evidence;
@@ -881,6 +888,13 @@ class ClaudeExecutionSession implements ExecutionSession {
     // needs no UI-style queue release or message reconstruction.
   }
 
+  retireQueryAfterRecovery(): Promise<void> | undefined {
+    // Late SDK frames need not name their input. Resume on a new query before
+    // accepting the next turn, while preserving processes that still own tasks.
+    if (this.query && this.hasLiveNativeTasks()) return undefined;
+    return this.closeQuery();
+  }
+
   async interrupt(): Promise<void> {
     const query = this.query;
     if (!query) {
@@ -970,6 +984,7 @@ class ClaudeExecutionSession implements ExecutionSession {
       this.context.reconciler.reconcile({
         nativeSessionRef: sessionId,
         userMessageId: nativeRunRef,
+        singleInput: !run.hasSteeredInput,
       }),
       this.context.scheduler,
       this.context.recoveryTimeoutMs ?? 2_000,
@@ -1846,9 +1861,12 @@ class ClaudeExecutionRun implements ExecutionRun {
   private timeoutTriggered = false;
   private providerCompletionObserved = false;
   private completionTask: Promise<void> | undefined;
+  private terminalEvidence?: RunTerminal;
+  private committedResult?: ResultRef;
   private terminationTask: Promise<void> | undefined;
   private timeoutHandle: unknown;
   private absoluteTimeoutHandle: unknown;
+  private historyProbe: unknown;
   private deliverySequence = 0;
   private resolveFinished!: () => void;
   readonly finished: Promise<void>;
@@ -1879,6 +1897,12 @@ class ClaudeExecutionRun implements ExecutionRun {
 
   get nativeRunRef(): string | undefined {
     return this.nativeUserMessageId;
+  }
+
+  get completionEvidence(): Promise<RunRecoveryEvidence> | undefined {
+    return this.completionTask?.then(() => this.terminalEvidence
+      ? { kind: 'terminal', terminal: this.terminalEvidence }
+      : { kind: 'unknown', effectsPossible: true });
   }
 
   get isTerminal(): boolean {
@@ -1987,6 +2011,13 @@ class ClaudeExecutionRun implements ExecutionRun {
         this.emit({ kind: 'tool-activity', toolCallId: `assistant-error:${message.uuid}` });
       } else {
         this.emit({ kind: 'thinking-activity' });
+        if (message.message.stop_reason === 'end_turn' && !this.steered && this.historyProbe === undefined) {
+          // Give the normal SDK result priority. A Stop hook can still request continuation.
+          this.historyProbe = this.context.scheduler.setTimeout(() => {
+            this.historyProbe = undefined;
+            void this.probeHistory();
+          }, 2_000);
+        }
       }
       return;
     }
@@ -2069,11 +2100,13 @@ class ClaudeExecutionRun implements ExecutionRun {
   }
 
   handleConnectionLost(): void {
-    if (this.terminal) {
+    if (this.terminal || this.providerCompletionObserved || this.timeoutTriggered || this.cancellation) {
       return;
     }
     this.emit({ kind: 'connection-lost' });
-    void this.reconcileSafely();
+    this.providerCompletionObserved = true;
+    this.clearRunTimeouts();
+    this.completionTask = this.reconcileSafely();
   }
 
   handleSessionIdentityMismatch(): void {
@@ -2371,6 +2404,11 @@ class ClaudeExecutionRun implements ExecutionRun {
     if (this.terminal) {
       return;
     }
+    if (evidence.kind === 'answer') {
+      if (!this.steered && !this.cancellation && !this.timeoutTriggered
+        && await this.completeFromHistory(evidence.answer)) return;
+      evidence = { kind: 'unknown', effectsPossible: true };
+    }
     if (evidence.kind === 'terminal') {
       if (evidence.terminal.resultRef) {
         this.emit({ kind: 'result', result: evidence.terminal.resultRef });
@@ -2386,6 +2424,36 @@ class ClaudeExecutionRun implements ExecutionRun {
           ? 'effects-unknown'
           : 'recovery-exhausted-safe',
     );
+  }
+
+  /** A missing result can leave the query open even after the transcript was flushed. */
+  private async probeHistory(): Promise<void> {
+    if (!this.canSteer || this.steered) return;
+    const evidence = await this.session.reconcileRun(this).catch(() => undefined);
+    if (evidence?.kind === 'answer' && this.canSteer && !this.steered) {
+      await this.completeFromHistory(evidence.answer);
+    }
+  }
+
+  private async completeFromHistory(answer: ClaudeTranscriptAnswer): Promise<boolean> {
+    const retired = this.session.retireQueryAfterRecovery();
+    if (!retired) return false;
+    this.providerCompletionObserved = true;
+    this.clearRunTimeouts();
+    this.completionTask = retired.then(() => this.commitHistoryAnswer(answer)).catch(() => {
+      this.finish('indeterminate', 'effects-unknown');
+    });
+    await this.completionTask;
+    return true;
+  }
+
+  private async commitHistoryAnswer(answer: ClaudeTranscriptAnswer): Promise<void> {
+    const result = await this.storeResult(answer.text, 'assistant', this.context.maxResultBytes ?? 1024 * 1024);
+    if (result && !this.terminal) {
+      this.emit({ kind: 'provider-content', payload: { type: 'grimoire_recovered_answer', ...answer } });
+      this.emit({ kind: 'result', result });
+      this.finish('succeeded', 'completed');
+    }
   }
 
   private isDuplicate(message: SDKMessage): boolean {
@@ -2423,10 +2491,24 @@ class ClaudeExecutionRun implements ExecutionRun {
       scope: 'claude', event: 'execution.timeout', level: 'warn',
       data: { reason, unmatchedResults: this.unmatchedResults, pendingCount: this.pendingInputIds.size },
     });
-    void this.requestTermination();
+    void this.recoverAtTimeout();
+  }
+
+  private async recoverAtTimeout(): Promise<void> {
+    if (!this.steered && !this.cancellation) {
+      const evidence = await this.session.reconcileRun(this).catch(() => undefined);
+      if (this.terminal) return;
+      if (evidence?.kind === 'answer' && !this.cancellation
+        && await this.completeFromHistory(evidence.answer)) return;
+    }
+    await this.requestTermination();
   }
 
   private clearRunTimeouts(): void {
+    if (this.historyProbe !== undefined) {
+      this.context.scheduler.clearTimeout(this.historyProbe);
+      this.historyProbe = undefined;
+    }
     if (this.timeoutHandle !== undefined) {
       this.context.scheduler.clearTimeout(this.timeoutHandle);
       this.timeoutHandle = undefined;
@@ -2438,6 +2520,7 @@ class ClaudeExecutionRun implements ExecutionRun {
   }
 
   private emit(event: ExecutionEvent, scope?: ExecutionEventScope): void {
+    if (event.kind === 'result') this.committedResult = event.result;
     this.armInactivityTimeout();
     const delivery: ProviderExecutionEvent = {
       backendId: CLAUDE_EXECUTION_DESCRIPTOR.backendId,
@@ -2466,6 +2549,10 @@ class ClaudeExecutionRun implements ExecutionRun {
       return;
     }
     this.terminal = true;
+    this.terminalEvidence = {
+      kind: terminal, reason, occurredAt: (this.context.now ?? Date.now)(),
+      ...(this.committedResult ? { resultRef: this.committedResult } : {}),
+    };
     this.clearRunTimeouts();
     for (const abort of this.resultCommitAborts) {
       abort.abort();
