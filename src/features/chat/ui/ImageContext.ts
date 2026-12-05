@@ -1,3 +1,4 @@
+import { webUtils } from 'electron';
 import { Notice, setIcon } from 'obsidian';
 import * as path from 'path';
 
@@ -36,8 +37,6 @@ const ALLOWED_IMAGE_MEDIA_TYPES = new Set<ImageMediaType>([
 ]);
 
 function getDroppedFilePath(file: File): string {
-  // Electron is provided by Obsidian's desktop renderer.
-  const { webUtils } = require('electron') as { webUtils?: { getPathForFile(file: File): string } };
   return webUtils ? webUtils.getPathForFile(file) : (file as File & { path?: string }).path ?? '';
 }
 

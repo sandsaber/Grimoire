@@ -1,3 +1,5 @@
+import { EventEmitter } from 'node:events';
+
 function isAbortSignalLike(target: unknown): boolean {
   if (!target || typeof target !== 'object') return false;
   const t = target as Record<string, unknown>;
@@ -28,7 +30,7 @@ type EventsModule = {
  */
 export function patchSetMaxListenersForElectron(): void {
   // Patch the shared CommonJS events module before SDK imports run.
-  const events = require('events') as EventsModule;
+  const events = EventEmitter as EventsModule;
 
   if (events.setMaxListeners.__electronPatched) return;
 

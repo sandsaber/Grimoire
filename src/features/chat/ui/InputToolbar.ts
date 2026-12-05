@@ -1,3 +1,4 @@
+import { remote } from 'electron';
 import { Notice, setIcon, setTooltip } from 'obsidian';
 import * as os from 'os';
 import * as path from 'path';
@@ -31,17 +32,6 @@ import { filterValidPaths, findConflictingPath, isDuplicatePath, isValidContextP
 import { expandHomePath, normalizePathForFilesystem } from '../../../utils/path';
 import type { ProviderMcpServerView } from '../tabs/tabSettings';
 import { localizeReasoningLevel } from '../utils/reasoningDisplay';
-
-interface ElectronOpenDialogResult {
-  canceled: boolean;
-  filePaths: string[];
-}
-
-interface ElectronRemoteApi {
-  dialog: {
-    showOpenDialog(options: { properties: string[]; title: string }): Promise<ElectronOpenDialogResult>;
-  };
-}
 
 /** What the native dialog is asked to return. */
 export type ExternalContextTarget = 'any' | 'file' | 'folder';
@@ -1995,9 +1985,6 @@ export class ExternalContextSelector {
    */
   async openFolderPicker(target: ExternalContextTarget = 'any'): Promise<void> {
     try {
-      // Access Electron's dialog through remote
-      // Electron remote is exposed only at runtime in Obsidian's renderer.
-      const { remote } = require('electron') as { remote?: ElectronRemoteApi };
       if (!remote) {
         throw new Error('Electron remote API is unavailable');
       }
