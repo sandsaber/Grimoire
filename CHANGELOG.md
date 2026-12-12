@@ -2,6 +2,22 @@
 
 User-facing changes by release.
 
+## 2.0.19 - 2026-12-12
+
+### Added
+
+- In Safe mode, ask how to improve a Markdown note and review suggested edits directly in chat. Apply or reject each passage without interrupting the conversation. Grimoire applies a change only when the original text still matches exactly once.
+- Suggestions show formatted Markdown with changed words highlighted. Under **General → Conversations**, you can show raw Markdown or turn off automatic suggestions. Both settings are available in all ten interface languages (#317).
+
+### Fixed
+
+- Prevent older or identical copies of execution records created by device sync from blocking chat startup. Grimoire checks each copy against the original and leaves both files untouched (#317).
+- Stop before sending a message if the Claude SDK reports a different permission mode from the one requested (#314).
+
+### Improved
+
+- Update the Claude Agent SDK to 0.3.332 and the OpenCode client to 2.4.3 (#314, #316).
+
 ## 2.0.18 - 2026-12-05
 
 ### Fixed
