@@ -50,6 +50,25 @@ describe('Claude execution adapters', () => {
     wrapped.close();
   });
 
+  it('accepts a matching or absent permission receipt and rejects a different effective mode', async () => {
+    const query = createSdkQuery([]);
+    const setMode = jest.mocked(query.setPermissionMode)
+      .mockResolvedValueOnce({ mode: 'plan' })
+      .mockResolvedValueOnce(undefined)
+      .mockResolvedValueOnce({ mode: 'bypassPermissions' });
+    const factory = new ClaudeSdkExecutionQueryFactory(
+      { resolve: async () => ({}) },
+      jest.fn(() => query),
+    );
+    const wrapped = await factory.create(factoryInput());
+
+    await expect(wrapped.setPermissionMode('plan')).resolves.toBeUndefined();
+    expect(setMode).toHaveBeenCalledWith('plan');
+    await expect(wrapped.setPermissionMode('default')).resolves.toBeUndefined();
+    await expect(wrapped.setPermissionMode('plan')).rejects.toThrow(/bypassPermissions.*plan/);
+    wrapped.close();
+  });
+
   it('preserves the exact native run UUID when the SDK starts consuming lazily', async () => {
     const channel = new ClaudeExecutionMessageChannel();
     const message = {

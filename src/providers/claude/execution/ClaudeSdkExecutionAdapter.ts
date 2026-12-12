@@ -135,8 +135,12 @@ class ClaudeSdkExecutionQuery implements ClaudeExecutionQuery {
     return query.interrupt(options);
   }
 
-  setPermissionMode(mode: Parameters<Query['setPermissionMode']>[0]): Promise<void> {
-    return this.query.setPermissionMode(mode);
+  async setPermissionMode(mode: Parameters<Query['setPermissionMode']>[0]): Promise<void> {
+    const receipt = await this.query.setPermissionMode(mode);
+    // The backend caches the requested mode on success. Older hosts omit the receipt.
+    if (receipt?.mode !== undefined && receipt.mode !== mode) {
+      throw new Error(`Claude applied permission mode "${receipt.mode}" instead of "${mode}".`);
+    }
   }
 
   setModel(model?: string): Promise<void> {
