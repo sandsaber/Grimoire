@@ -194,6 +194,8 @@ export interface GrimoireSettings {
   effortLevel: string;
   serviceTier: string;
   enableAutoTitleGeneration: boolean;
+  enableInlineSuggestions: boolean;
+  showRawInlineSuggestions: boolean;
   titleGenerationModel: string;
 
   // Content settings

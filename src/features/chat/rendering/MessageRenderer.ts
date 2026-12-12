@@ -25,12 +25,14 @@ import {
   escapeMathDelimitersForStreaming,
   normalizeLatexDelimiters,
 } from '../../../utils/markdownMath';
+import { parseNoteSuggestions } from '../noteSuggestions';
 import { findRewindContext } from '../rewind';
 import { closeTopmostImageViewer, registerOpenImageViewer } from '../ui/imageViewerStack';
 import { renderVaultSearchSources } from '../ui/VaultSearchSources';
 import { getAssistantResponseProviderIcon, getAssistantResponseProviderLabel } from '../utils/assistantResponseMetadata';
 import { localizeReasoningLevel } from '../utils/reasoningDisplay';
 import { InlineOrchestratorPlan } from './InlineOrchestratorPlan';
+import { renderNoteSuggestion } from './NoteSuggestion';
 import { renderStoredProgressBlock } from './ProgressBlockRenderer';
 import { resolveSubagentLifecycleAdapter } from './subagentLifecycleResolution';
 import {
@@ -643,7 +645,7 @@ export class MessageRenderer {
           const classes = ['grimoire-text-block'];
           if (block.phase) classes.push(`grimoire-text-block--${block.phase.replace('_', '-')}`);
           const textEl = contentEl.createDiv({ cls: classes.join(' ') });
-          void this.renderContent(textEl, block.content);
+          void this.renderAssistantText(textEl, block.content, msg.id);
         } else if (block.type === 'tool_use') {
           const toolCall = msg.toolCalls?.find(tc => tc.id === block.toolId);
           if (toolCall) {
@@ -714,7 +716,7 @@ export class MessageRenderer {
       // Fallback for old conversations without contentBlocks
       if (msg.content) {
         const textEl = contentEl.createDiv({ cls: 'grimoire-text-block' });
-        void this.renderContent(textEl, msg.content);
+        void this.renderAssistantText(textEl, msg.content, msg.id);
       }
       if (msg.toolCalls) {
         this.renderToolCallSequence(contentEl, msg.toolCalls, msg);
@@ -1051,6 +1053,26 @@ export class MessageRenderer {
   // ============================================
   // Content Rendering
   // ============================================
+
+  /** Only finalized assistant prose can offer actions. User text and tool output stay Markdown. */
+  async renderAssistantText(el: HTMLElement, markdown: string, messageId: string): Promise<void> {
+    const parts = parseNoteSuggestions(markdown);
+    if (parts.length === 1 && typeof parts[0] === 'string') {
+      return this.renderContent(el, markdown);
+    }
+
+    el.empty();
+    for (const part of parts) {
+      if (typeof part === 'string') {
+        if (part.trim()) await this.renderContent(el.createDiv(), part);
+      } else {
+        await renderNoteSuggestion(
+          el, this.app, () => this.plugin.settings.excludedFolders ?? [], messageId, part,
+          this.plugin.settings.showRawInlineSuggestions ? undefined : this.component,
+        );
+      }
+    }
+  }
 
   /**
    * Renders markdown content with code block enhancements.

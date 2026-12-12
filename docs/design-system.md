@@ -480,6 +480,24 @@ sits under them in monospace 10px: `↑↓ navigate · ⏎ select · esc cancel`
 
 Only one action on the card is filled. Two filled buttons make neither of them the answer.
 
+#### Note suggestions in Safe mode
+
+Screen `2d` also shows a non-blocking action in an assistant reply. A suggestion carries the
+vault-relative note path and one passage. Both versions wrap as prose, marked − and +. Only changed
+words use the editor's strike and accent underline. Obsidian renders each complete passage before
+the preview highlights differences in visible words. The source remains intact for Apply. Proposals
+that include embeds, HTML or fenced code, fail to render, or conceal a link target change behind
+the same label show the source for both versions. A deletion has just the original row.
+**Apply** replaces the whole passage once. **Reject** dismisses it locally. Neither answers a tool
+request, grants a permission, takes focus, or locks the composer. The action has no global hotkeys.
+
+Safe chat asks the provider for a standalone `grimoire-edit` fenced JSON object with `path`, `before`
+and `after`. The user can continue chatting while suggestions wait. Only complete blocks in assistant
+prose become actions. Existing tool permission controls still govern actual tool requests. Apply checks
+the current note for one exact match, using the live editor when open and a vault transaction otherwise.
+An inaccessible, missing or ambiguous passage leaves the note untouched. The last 256 decisions are
+remembered locally per vault by digest, without storing a second copy of the note text.
+
 ### 11.7 Context management
 
 The one genuinely new surface. It lives in `src/features/chat/ui/context-manager/`, and its model —
@@ -537,6 +555,14 @@ and what does it cost" was a question the composer could not answer.
   downstream could send.
 
 ### 11.8 Settings
+
+**General → Conversations → Inline suggestions in Safe mode** is a searchable native toggle
+on screen `2f`. It defaults to on for new and existing vaults. In Safe mode, even a general request
+to improve a note asks for concrete suggestions in the original passage's language. Turning it off
+stops adding that instruction on the next turn. Existing suggestions remain available.
+
+**Show raw Markdown in inline suggestions** sits directly below it and defaults to off. It controls
+only the preview in suggestion cards, including those drawn when reopening a conversation.
 
 OpenCode, MiMoCode, Kimi Code, Grok Build, Command Code and Pi use one `ProviderModelPicker` and one
 `provider-model-picker.css`, based on the OpenCode layout on screen `2f`. A native **Visible models**

@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire pose {count} question avant de continuer",
         "questionCountMany": "Grimoire pose {count} questions avant de continuer"
       },
+      "suggestion": {
+        "apply": "Appliquer",
+        "reject": "Refuser",
+        "applied": "Appliquée",
+        "rejected": "Refusée",
+        "conflict": "Vérifiez que la note est accessible et contient exactement une occurrence du texte initial.",
+        "failed": "Enregistrement de la note impossible.",
+        "preparing": "Préparation de la suggestion…"
+      },
       "permission": {
         "required": "Autorisation requise",
         "commandPreview": "Aperçu de la commande : {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "Générer automatiquement les titres de conversation",
       "desc": "Génère automatiquement les titres de conversation après le premier message de l'utilisateur."
+    },
+    "inlineSuggestions": {
+      "name": "Suggestions intégrées en mode sécurisé",
+      "desc": "Lorsque vous demandez comment améliorer une note, affichez les modifications proposées dans le chat avec les boutons Appliquer et Refuser."
+    },
+    "rawInlineSuggestions": {
+      "name": "Afficher le Markdown brut dans les suggestions",
+      "desc": "Afficher la syntaxe Markdown lors de la comparaison des textes."
     },
     "titleModel": {
       "name": "Modèle de génération de titre",

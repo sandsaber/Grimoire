@@ -14,6 +14,7 @@ import {
 import { tokenizeSearchText } from '../../../core/context/text';
 import type { ProjectWorkspace } from '../../../core/context/types';
 import type { VaultSearchService } from '../../../core/context/VaultSearchService';
+import { withNoteSuggestions } from '../../../core/prompt/noteSuggestions';
 import { resolveProviderForModel } from '../../../core/providers/modelRouting';
 import { providerCatalog } from '../../../core/providers/ProviderCatalog';
 import {
@@ -632,7 +633,7 @@ export class InputController {
       // resumes at both travel with the command, because this path does not go
       // through the runtime's own session: a turn sent without them opens a
       // *new* provider session and abandons the conversation's thread.
-      const submitted = await projection.send(turnRequest, userMsg, {
+      const submitted = await projection.send(this.requestForMode(turnRequest), userMsg, {
         queryOptions,
         ...(nativeSessionRef ? { nativeSessionRef } : {}),
         ...(resumeCheckpoint ? { resumeCheckpoint } : {}),
@@ -1362,6 +1363,12 @@ export class InputController {
     this.updateQueueIndicator();
   }
 
+  private requestForMode(request: ChatTurnRequest): ChatTurnRequest {
+    if (this.deps.plugin.settings.enableInlineSuggestions === false
+      || this.deps.getActiveProviderSettings?.().permissionMode !== 'normal') return request;
+    return { ...request, suggestNoteEdits: true };
+  }
+
   private async steerQueuedMessage(): Promise<void> {
     if (this.steerInFlight) {
       return;
@@ -1385,7 +1392,7 @@ export class InputController {
       await hydrateImagesForSend(request.images, this.deps.plugin.storage?.attachments);
       if (state.cancelRequested || this.pendingSteerMessage !== queuedMessage) return;
 
-      const preparedTurn = agentService.prepareTurn(request);
+      const preparedTurn = withNoteSuggestions(agentService.prepareTurn(this.requestForMode(request)));
       // The kernel owns the run on the projection path, so the steer goes there.
       // Asked of the runtime instead, it answers `false` for every provider on
       // that path — its `steer` acts on a run it started and it started none —

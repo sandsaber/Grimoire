@@ -57,6 +57,7 @@ export interface ProjectWorkspaceTurnContext {
 }
 
 export interface ChatTurnRequest {
+  suggestNoteEdits?: boolean;
   text: string;
   images?: ImageAttachment[];
   currentNotePath?: string;

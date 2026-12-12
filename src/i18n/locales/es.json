@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire hace {count} pregunta antes de continuar",
         "questionCountMany": "Grimoire hace {count} preguntas antes de continuar"
       },
+      "suggestion": {
+        "apply": "Aplicar",
+        "reject": "Rechazar",
+        "applied": "Aplicado",
+        "rejected": "Rechazado",
+        "conflict": "Comprueba que la nota sea accesible y que el texto original aparezca exactamente una vez.",
+        "failed": "No se pudo guardar la nota.",
+        "preparing": "Preparando sugerencia…"
+      },
       "permission": {
         "required": "Se requiere permiso",
         "commandPreview": "Vista previa del comando: {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "Generar automáticamente títulos de conversación",
       "desc": "Genera automáticamente títulos de conversación después del primer mensaje del usuario."
+    },
+    "inlineSuggestions": {
+      "name": "Sugerencias en línea en modo seguro",
+      "desc": "Al pedir mejoras para una nota, se muestran los cambios sugeridos en el chat con los botones Aplicar y Rechazar."
+    },
+    "rawInlineSuggestions": {
+      "name": "Mostrar Markdown sin formato en las sugerencias",
+      "desc": "Mostrar la sintaxis Markdown al comparar los cambios."
     },
     "titleModel": {
       "name": "Modelo de generación de títulos",

@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire가 진행하기 전에 질문 {count}개를 합니다",
         "questionCountMany": "Grimoire가 진행하기 전에 질문 {count}개를 합니다"
       },
+      "suggestion": {
+        "apply": "적용",
+        "reject": "거절",
+        "applied": "적용됨",
+        "rejected": "거절됨",
+        "conflict": "노트에 접근할 수 있고 원문이 정확히 한 번 나오는지 확인하세요.",
+        "failed": "노트를 저장할 수 없습니다.",
+        "preparing": "제안 준비 중…"
+      },
       "permission": {
         "required": "권한 필요",
         "commandPreview": "명령 미리보기: {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "대화 제목 자동 생성",
       "desc": "첫 번째 사용자 메시지 전송 후 자동으로 대화 제목을 생성합니다."
+    },
+    "inlineSuggestions": {
+      "name": "안전 모드에서 인라인 제안",
+      "desc": "노트 개선을 요청하면 채팅에 수정 제안과 적용 및 거절 버튼이 표시됩니다."
+    },
+    "rawInlineSuggestions": {
+      "name": "인라인 제안에 Markdown 원문 표시",
+      "desc": "변경 사항을 비교할 때 Markdown 구문을 그대로 표시합니다."
     },
     "titleModel": {
       "name": "제목 생성 모델",

@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire asks {count} question before proceeding",
         "questionCountMany": "Grimoire asks {count} questions before proceeding"
       },
+      "suggestion": {
+        "apply": "Apply",
+        "reject": "Reject",
+        "applied": "Applied",
+        "rejected": "Rejected",
+        "conflict": "Check the note. The original text must match exactly once in an available note.",
+        "failed": "Could not save the note.",
+        "preparing": "Preparing suggestion…"
+      },
       "permission": {
         "required": "Permission required",
         "commandPreview": "Command preview: {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "Auto-generate conversation titles",
       "desc": "Automatically generate conversation titles after the first user message is sent."
+    },
+    "inlineSuggestions": {
+      "name": "Inline suggestions in Safe mode",
+      "desc": "When you ask how to improve a note, show suggested edits in chat with Apply and Reject buttons."
+    },
+    "rawInlineSuggestions": {
+      "name": "Show raw Markdown in inline suggestions",
+      "desc": "Show Markdown syntax instead of formatted text when comparing edits."
     },
     "titleModel": {
       "name": "Title generation model",

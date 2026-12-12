@@ -24,6 +24,8 @@ export const DEFAULT_GRIMOIRE_SETTINGS: GrimoireSettings = {
   effortLevel: 'high',
   serviceTier: 'default',
   enableAutoTitleGeneration: true,
+  enableInlineSuggestions: true,
+  showRawInlineSuggestions: false,
   titleGenerationModel: '',
 
   excludedTags: [],

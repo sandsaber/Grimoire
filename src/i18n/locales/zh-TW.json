@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire 會在繼續前詢問 {count} 個問題",
         "questionCountMany": "Grimoire 會在繼續前詢問 {count} 個問題"
       },
+      "suggestion": {
+        "apply": "套用",
+        "reject": "拒絕",
+        "applied": "已套用",
+        "rejected": "已拒絕",
+        "conflict": "請確認筆記可存取，且原文只出現一次。",
+        "failed": "無法儲存筆記。",
+        "preparing": "正在準備修改建議…"
+      },
       "permission": {
         "required": "需要權限",
         "commandPreview": "指令預覽：{command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "自動生成對話標題",
       "desc": "在使用者送出第一則訊息後自動生成對話標題。"
+    },
+    "inlineSuggestions": {
+      "name": "安全模式下的行內建議",
+      "desc": "要求改善筆記時，在聊天中顯示修改建議及「套用」和「拒絕」按鈕。"
+    },
+    "rawInlineSuggestions": {
+      "name": "在行內建議中顯示 Markdown 原始碼",
+      "desc": "比較修改前後的內容時顯示 Markdown 標記。"
     },
     "titleModel": {
       "name": "標題生成模型",

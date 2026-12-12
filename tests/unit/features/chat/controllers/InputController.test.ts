@@ -69,6 +69,27 @@ describe('InputController on the projection path', () => {
     deps = createMockDeps();
   });
 
+  it.each(['normal', 'full_access', 'plan'])('requests note suggestions only for the active Safe tab (%s)', async mode => {
+    const projection = projectionOf();
+    deps.getProjectionExecution = () => projection as never;
+    deps.getActiveProviderSettings = () => ({ permissionMode: mode });
+    deps.getInputEl().value = 'Revise this note';
+    await new InputController(deps).sendMessage();
+    const [request] = projection.send.mock.calls[0];
+    expect(request.suggestNoteEdits).toBe(mode === 'normal' ? true : undefined);
+    expect(request.text).toBe('Revise this note');
+  });
+
+  it('respects the vault opt-out on the next Safe turn', async () => {
+    const projection = projectionOf();
+    deps.getProjectionExecution = () => projection as never;
+    deps.getActiveProviderSettings = () => ({ permissionMode: 'normal' });
+    deps.plugin.settings.enableInlineSuggestions = false;
+    deps.getInputEl().value = 'Suggest improvements';
+    await new InputController(deps).sendMessage();
+    expect(projection.send.mock.calls[0][0].suggestNoteEdits).toBeUndefined();
+  });
+
   it('sends through the coordinator and never opens the generator', async () => {
     const projection = projectionOf();
     deps.getProjectionExecution = () => projection as never;

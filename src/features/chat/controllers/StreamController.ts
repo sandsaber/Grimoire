@@ -977,7 +977,9 @@ export class StreamController {
     await this.flushPendingTextRender();
 
     if (msg && state.currentTextContent) {
-      if (
+      if (state.currentTextEl && state.currentTextContent.includes('```grimoire-edit')) {
+        await renderer.renderAssistantText(state.currentTextEl, state.currentTextContent, msg.id);
+      } else if (
         state.currentTextEl
         && this.shouldDeferMathRendering()
         && hasStreamingMathDelimiters(state.currentTextContent)
@@ -1203,11 +1205,15 @@ export class StreamController {
 
     try {
       if (textEl) {
-        const options = this.getStreamingRenderOptions(content);
+        const preview = content.includes('```grimoire-edit')
+          ? content.replace(/^ {0,3}```grimoire-edit[^\n]*[\s\S]*?(?:^ {0,3}```[ \t]*\r?$|(?![\s\S]))/gmu,
+            () => t('chat.ui.suggestion.preparing'))
+          : content;
+        const options = this.getStreamingRenderOptions(preview);
         if (options) {
-          await renderer.renderContent(textEl, content, options);
+          await renderer.renderContent(textEl, preview, options);
         } else {
-          await renderer.renderContent(textEl, content);
+          await renderer.renderContent(textEl, preview);
         }
         this.scrollToBottom();
       }
