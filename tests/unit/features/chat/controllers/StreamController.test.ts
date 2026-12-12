@@ -426,6 +426,17 @@ describe('StreamController - Text Content', () => {
   });
 
   describe('Text block finalization', () => {
+    it('activates suggestions only after the assistant text block is complete', async () => {
+      const msg = createTestMessage();
+      deps.renderer.renderAssistantText = jest.fn();
+      deps.state.currentTextEl = createMockEl();
+      const text = '```grimoire-edit\n{"path":"A.md","before":"old","after":"new"}\n```';
+      deps.state.currentTextContent = text;
+      await controller.finalizeCurrentTextBlock(msg);
+      expect(deps.renderer.renderAssistantText).toHaveBeenCalledWith(expect.anything(), text, msg.id);
+      expect(msg.contentBlocks).toContainEqual({ type: 'text', content: text });
+    });
+
     it('should add copy button when finalizing text block with content', async () => {
       const msg = createTestMessage();
       deps.state.currentTextEl = createMockEl();

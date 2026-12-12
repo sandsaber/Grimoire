@@ -205,3 +205,119 @@
   font-style: italic;
   padding: var(--grimoire-space-8);
 }
+
+/* A suggestion is prose in the conversation. Both versions wrap with the note. */
+.grimoire-suggestion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--grimoire-space-8);
+  margin-block: var(--grimoire-space-12);
+  padding: var(--grimoire-space-14);
+  border: 1px solid var(--grimoire-line);
+  border-radius: var(--grimoire-radius-2);
+  background: var(--grimoire-ground);
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.grimoire-suggestion-title,
+.grimoire-suggestion-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--grimoire-space-8);
+  color: var(--grimoire-ink-muted);
+  font-size: var(--grimoire-text-s);
+}
+
+.grimoire-suggestion-title {
+  font-family: var(--grimoire-mono);
+  margin-bottom: var(--grimoire-space-4);
+  white-space: pre-wrap;
+}
+
+.grimoire-suggestion [aria-hidden] {
+  display: inline-flex;
+  color: inherit;
+}
+
+.grimoire-suggestion-title svg,
+.grimoire-suggestion-reject svg {
+  width: var(--grimoire-icon-m);
+  height: var(--grimoire-icon-m);
+}
+
+.grimoire-suggestion-title svg {
+  color: var(--grimoire-accent-text);
+}
+
+.grimoire-suggestion-row {
+  display: flex;
+  gap: var(--grimoire-space-8);
+  font-size: var(--grimoire-text-m);
+  line-height: var(--grimoire-leading-body);
+  white-space: pre-wrap;
+}
+
+.grimoire-suggestion-sign {
+  color: var(--grimoire-error);
+  font-family: var(--grimoire-mono);
+}
+
+.grimoire-suggestion-row + .grimoire-suggestion-row .grimoire-suggestion-sign {
+  color: var(--grimoire-ok);
+}
+
+.grimoire-suggestion-actions {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: var(--grimoire-space-4);
+}
+
+.grimoire-suggestion-actions > button.grimoire-suggestion-reject {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--grimoire-space-6);
+  height: var(--grimoire-hit-l);
+  padding: 0 var(--grimoire-space-10);
+  font-size: var(--grimoire-text-s);
+  color: var(--grimoire-ink-muted);
+  border-radius: var(--grimoire-radius-1);
+  background: transparent;
+  box-shadow: none;
+  cursor: pointer;
+}
+
+.grimoire-suggestion-actions > button.grimoire-suggestion-reject:hover {
+  background: var(--grimoire-hover);
+  color: var(--grimoire-ink);
+}
+
+.grimoire-suggestion-actions > button:focus-visible {
+  box-shadow: var(--grimoire-focus-ring);
+}
+
+.grimoire-suggestion--rendered .grimoire-suggestion-row {
+  white-space: normal;
+}
+
+.grimoire-suggestion--rendered .grimoire-suggestion-row > div {
+  min-width: 0;
+  flex: 1;
+  padding-inline-end: 0;
+  overflow-x: auto;
+}
+
+.grimoire-suggestion--rendered .grimoire-suggestion-row > div > :first-child {
+  margin-top: 0;
+}
+
+.grimoire-suggestion--rendered .grimoire-suggestion-row > div > :last-child {
+  margin-bottom: 0;
+}
+
+.grimoire-suggestion--rendered .grimoire-suggestion-row :is(h1, h2, h3, h4, h5, h6) {
+  font-size: var(--grimoire-text-l);
+  line-height: var(--grimoire-leading-body);
+  font-weight: var(--grimoire-weight-semibold);
+  margin-block: var(--grimoire-space-8);
+}

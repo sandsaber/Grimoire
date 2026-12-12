@@ -197,6 +197,35 @@ describe('GrimoireSettingTab general tab settings', () => {
     expect(Notice).toHaveBeenCalledWith('No release notes are bundled for this Grimoire version.');
   });
 
+  it('offers searchable inline suggestions in General and saves both switch positions', () => {
+    const plugin = createSettingsPlugin();
+    const tab = new GrimoireSettingTab(createSettingsApp(), plugin);
+    const { settingEl } = renderDeclarativeSettings(tab);
+    const name = 'Inline suggestions in Safe mode';
+    const row = Array.from<any>(settingEl.querySelectorAll('.setting-item'))
+      .find(el => el.querySelector('.setting-item-name')?.textContent === name);
+    const toggle = row?.querySelector('.setting-item-control')?.children[0];
+    expect(toggle?.checked).toBe(true);
+    const [page] = tab.getSettingDefinitions();
+    expect('aliases' in page && page.aliases).toContain(name);
+    for (const enabled of [false, true]) {
+      toggle.checked = enabled;
+      toggle.dispatchEvent('change');
+      expect(plugin.settings.enableInlineSuggestions).toBe(enabled);
+    }
+    expect(plugin.saveSettings).toHaveBeenCalledTimes(2);
+    const rows = Array.from<any>(settingEl.querySelectorAll('.setting-item'));
+    const raw = rows[rows.indexOf(row) + 1];
+    expect(collectText(raw)).toContain('Show raw Markdown in inline suggestions');
+    const rawToggle = raw.querySelector('.setting-item-control').children[0];
+    expect(rawToggle.checked).toBe(false);
+    rawToggle.checked = true;
+    rawToggle.dispatchEvent('change');
+    expect(plugin.settings.showRawInlineSuggestions).toBe(true);
+    expect(plugin.settings.enableInlineSuggestions).toBe(true);
+    expect(plugin.saveSettings).toHaveBeenCalledTimes(3);
+  });
+
   it('renders the maximum chat tabs control in General and removes tab bar placement', () => {
     const plugin = createSettingsPlugin({ maxTabs: 5, tabBarPosition: 'input' });
     const app: any = { hotkeyManager: {} };

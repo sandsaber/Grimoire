@@ -35,13 +35,31 @@ interface ControlRepositoryOptions<TRecord> {
   readonly storage: DurableStorage;
   readonly namespace: string;
   readonly schema: RecordSchema<TRecord>;
+  readonly payloadId: (record: TRecord) => string;
   readonly now?: () => number;
+}
+
+// Sync clients can append the writer's device name to a second copy. A suffix alone
+// proves nothing. Leave ambiguous or unreadable records visible to the D5 checks.
+async function listControlRecordIds<T>(
+  records: VersionedRepository<T>,
+  payloadId: (record: T) => string,
+): Promise<string[]> {
+  const ids = await records.listRecordIds();
+  const listed = new Set(ids);
+  for (const id of ids) {
+    const originalId = /^([a-z]+-[0-9a-f]{32})-[a-zA-Z0-9_][a-zA-Z0-9_-]*$/.exec(id)?.[1];
+    if (originalId && listed.has(originalId) && await records.isRedundantCopy(id, originalId, payloadId)) {
+      listed.delete(id);
+    }
+  }
+  return [...listed];
 }
 
 export class RevisionedControlRepository<TRecord> {
   private readonly records: VersionedRepository<TRecord>;
 
-  constructor(options: ControlRepositoryOptions<TRecord>) {
+  constructor(private readonly options: ControlRepositoryOptions<TRecord>) {
     this.records = new VersionedRepository({
       ...options,
       validatePayload: validateControlRecordPayload,
@@ -53,7 +71,7 @@ export class RevisionedControlRepository<TRecord> {
   }
 
   listRecordIds(): Promise<string[]> {
-    return this.records.listRecordIds();
+    return listControlRecordIds(this.records, this.options.payloadId);
   }
 
   create(recordId: string, record: TRecord): Promise<VersionedRecord<TRecord>> {
@@ -77,7 +95,7 @@ export class RevisionedControlRepository<TRecord> {
 export class AppendOnlyControlRepository<TRecord> {
   private readonly records: VersionedRepository<TRecord>;
 
-  constructor(options: ControlRepositoryOptions<TRecord>) {
+  constructor(private readonly options: ControlRepositoryOptions<TRecord>) {
     this.records = new VersionedRepository({
       ...options,
       validatePayload: validateControlRecordPayload,
@@ -89,7 +107,7 @@ export class AppendOnlyControlRepository<TRecord> {
   }
 
   listRecordIds(): Promise<string[]> {
-    return this.records.listRecordIds();
+    return listControlRecordIds(this.records, this.options.payloadId);
   }
 
   append(recordId: string, record: TRecord): Promise<VersionedRecord<TRecord>> {
@@ -122,36 +140,42 @@ export class ExecutionControlRepositories {
       storage,
       namespace: EXECUTION_SESSIONS_PATH,
       schema: executionSessionRecordSchema,
+      payloadId: record => record.executionSessionId,
       now,
     });
     this.runs = new RevisionedControlRepository({
       storage,
       namespace: EXECUTION_RUNS_PATH,
       schema: executionRunRecordSchema,
+      payloadId: record => record.runId,
       now,
     });
     this.interactions = new RevisionedControlRepository({
       storage,
       namespace: EXECUTION_INTERACTIONS_PATH,
       schema: executionInteractionRecordSchema,
+      payloadId: record => record.interactionId,
       now,
     });
     this.reconciliations = new AppendOnlyControlRepository({
       storage,
       namespace: EXECUTION_RECONCILIATIONS_PATH,
       schema: executionReconciliationRecordSchema,
+      payloadId: record => record.reconciliationId,
       now,
     });
     this.settingsTransitions = new RevisionedControlRepository({
       storage,
       namespace: SETTINGS_TRANSITIONS_PATH,
       schema: settingsTransitionRecordSchema,
+      payloadId: record => record.transitionId,
       now,
     });
     this.shutdownCheckpoints = new RevisionedControlRepository({
       storage,
       namespace: SHUTDOWN_CHECKPOINTS_PATH,
       schema: shutdownCheckpointRecordSchema,
+      payloadId: record => record.checkpointId,
       now,
     });
   }

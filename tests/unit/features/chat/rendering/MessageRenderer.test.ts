@@ -1,7 +1,7 @@
 import '@/providers';
 
 import { createMockEl } from '@test/helpers/mockElement';
-import { Menu, setIcon, setTooltip } from 'obsidian';
+import { MarkdownRenderer, Menu, setIcon, setTooltip } from 'obsidian';
 
 import {
   TOOL_AGENT_OUTPUT,
@@ -119,6 +119,33 @@ describe('MessageRenderer', () => {
   // ============================================
   // renderMessages
   // ============================================
+
+  it('uses the note path for both Markdown previews and bypasses rendering when raw is selected', async () => {
+    const plugin = { app: {}, settings: { showRawInlineSuggestions: false } };
+    const component = createMockComponent();
+    const renderer = new MessageRenderer(plugin as any, component as any, createMockEl());
+    const edit = { path: 'Folder/Note.md', before: '**Old**', after: '**New**' };
+    const content = ['```grimoire-edit', JSON.stringify(edit), '```'].join('\n');
+    await renderer.renderAssistantText(createMockEl(), content, 'm1');
+    expect(MarkdownRenderer.render).toHaveBeenCalledWith(plugin.app, edit.before, expect.anything(), edit.path, component);
+    expect(MarkdownRenderer.render).toHaveBeenCalledWith(plugin.app, edit.after, expect.anything(), edit.path, component);
+    jest.mocked(MarkdownRenderer.render).mockClear();
+    plugin.settings.showRawInlineSuggestions = true;
+    const raw = createMockEl();
+    await renderer.renderAssistantText(raw, content, 'm2');
+    expect(MarkdownRenderer.render).not.toHaveBeenCalled();
+    expect(raw.querySelector('.grimoire-diff-ins')?.textContent).toBe('**New**');
+  });
+
+  it('restores note actions only in assistant replies and never in a user example', async () => {
+    const { renderer, messagesEl } = createRenderer();
+    const content = '```grimoire-edit\n{"path":"One.md","before":"old","after":"new"}\n```';
+    renderer.renderStoredMessage({ role: 'user', id: 'm1', timestamp: 1, content });
+    expect(messagesEl.querySelector('.grimoire-suggestion-apply')).toBeNull();
+    renderer.renderStoredMessage({ role: 'assistant', id: 'm2', timestamp: 2, content });
+    await new Promise(resolve => window.setTimeout(resolve, 0));
+    expect(messagesEl.querySelector('.grimoire-suggestion-apply')).not.toBeNull();
+  });
 
   it('renders welcome element and calls renderStoredMessage for each message', () => {
     const messagesEl = createMockEl();

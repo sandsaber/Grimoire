@@ -18,7 +18,7 @@ const CURRENT_NOTE_SUFFIX_REGEX = /\n\n<current_note>\n[\s\S]*?<\/current_note>$
  * Matches: current_note, editor_selection (with attributes), editor_cursor (with attributes),
  * context_files, excluded_folders, canvas_selection, browser_selection, vault_search, project_workspace
  */
-export const XML_CONTEXT_PATTERN = /\n+<(?:current_note|editor_selection|editor_cursor|context_files|excluded_folders|canvas_selection|browser_selection|vault_search|project_workspace)[\s>]/;
+export const XML_CONTEXT_PATTERN = /\n+<(?:current_note|editor_selection|editor_cursor|context_files|excluded_folders|canvas_selection|browser_selection|vault_search|project_workspace|note_suggestions)[\s>]/;
 
 const CURRENT_NOTE_DEFAULT_TARGET_HINT = 'Default target: If the user asks to edit, rewrite, update, or apply instructions without naming another target file, use this note as the target file.';
 

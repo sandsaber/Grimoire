@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire 在继续前需要确认 {count} 个问题",
         "questionCountMany": "Grimoire 在继续前需要确认 {count} 个问题"
       },
+      "suggestion": {
+        "apply": "应用",
+        "reject": "拒绝",
+        "applied": "已应用",
+        "rejected": "已拒绝",
+        "conflict": "请确认笔记可访问，且原文仅出现一次。",
+        "failed": "无法保存笔记。",
+        "preparing": "正在准备修改建议…"
+      },
       "permission": {
         "required": "需要授权",
         "commandPreview": "命令预览：{command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "自动生成对话标题",
       "desc": "在用户发送首条消息后自动生成对话标题。"
+    },
+    "inlineSuggestions": {
+      "name": "安全模式下的行内建议",
+      "desc": "请求改进笔记时，在聊天中显示修改建议及“应用”和“拒绝”按钮。"
+    },
+    "rawInlineSuggestions": {
+      "name": "在行内建议中显示 Markdown 源码",
+      "desc": "比较修改前后的内容时显示 Markdown 标记。"
     },
     "titleModel": {
       "name": "标题生成模型",

@@ -7,6 +7,7 @@ import {
   type RunId,
   runId,
 } from '@/core/execution/ExecutionIds';
+import { withNoteSuggestions } from '@/core/prompt/noteSuggestions';
 import type { ChatTurnEncoder } from '@/core/runtime/execution/ExecutionChatRuntimeAdapter';
 import type { ChatRuntimeQueryOptions, ChatTurnMetadata, ChatTurnRequest } from '@/core/runtime/types';
 import type { ChatMessage } from '@/core/types';
@@ -121,7 +122,7 @@ export class ChatExecutionComposition {
     // stale one sends the provider a poorer transcript than the one on screen.
     const conversation = await this.coordinator.reloadConversation(command.conversationId);
     if (command.isCancelled?.()) throw new ChatTurnCancelledError();
-    const prepared = command.encoder.prepareTurn(command.request);
+    const prepared = withNoteSuggestions(command.encoder.prepareTurn(command.request));
     const requestRef = command.encoder.encodeRequestRef(
       prepared,
       [...conversation.messages],

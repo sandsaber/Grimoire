@@ -3,6 +3,22 @@ import {
   GrimoireSettingsStorage,
 } from '@/app/settings/GrimoireSettingsStorage';
 
+describe('Safe note suggestions', () => {
+  it('defaults existing vaults to on and keeps an explicit opt-out after reload', async () => {
+    let saved = '{}';
+    const storage = new GrimoireSettingsStorage({
+      exists: async () => true,
+      read: async () => saved,
+      write: async (_path: string, value: string) => { saved = value; },
+    } as never);
+    expect((await storage.load()).enableInlineSuggestions).toBe(true);
+    expect((await storage.load()).showRawInlineSuggestions).toBe(false);
+    await storage.update({ enableInlineSuggestions: false, showRawInlineSuggestions: true });
+    expect((await storage.load()).showRawInlineSuggestions).toBe(true);
+    expect((await storage.load()).enableInlineSuggestions).toBe(false);
+  });
+});
+
 describe('GrimoireSettingsStorage legacy appearance theme cleanup', () => {
   it('does not persist the Claude Code project settings snapshot', async () => {
     const writes: Array<{ content: string; path: string }> = [];

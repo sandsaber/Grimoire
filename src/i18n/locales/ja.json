@@ -572,6 +572,15 @@
         "questionCountOne": "続行前にGrimoireが{count}件質問します",
         "questionCountMany": "続行前にGrimoireが{count}件質問します"
       },
+      "suggestion": {
+        "apply": "適用",
+        "reject": "却下",
+        "applied": "適用済み",
+        "rejected": "却下済み",
+        "conflict": "ノートにアクセスでき、元のテキストが一か所だけにあることを確認してください。",
+        "failed": "ノートを保存できませんでした。",
+        "preparing": "提案を準備中…"
+      },
       "permission": {
         "required": "権限が必要です",
         "commandPreview": "コマンドプレビュー: {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "会話タイトルを自動生成",
       "desc": "最初のユーザーメッセージ送信後に会話タイトルを自動的に生成します。"
+    },
+    "inlineSuggestions": {
+      "name": "セーフモードでのインライン提案",
+      "desc": "ノートの改善を依頼すると、チャットに修正案と「適用」「却下」ボタンが表示されます。"
+    },
+    "rawInlineSuggestions": {
+      "name": "インライン提案で Markdown のソースを表示",
+      "desc": "変更を比較するときに Markdown の記法をそのまま表示します。"
     },
     "titleModel": {
       "name": "タイトル生成モデル",

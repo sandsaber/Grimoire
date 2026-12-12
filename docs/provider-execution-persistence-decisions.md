@@ -89,6 +89,11 @@ Every record carries `schemaVersion`, starting at `1`.
   applies only where there is no envelope: a record that carries one and fails validation stays
   corrupt, because resetting a damaged record to revision 1 is the overwrite the revision exists to
   prevent.
+- Execution control scans ignore a device-suffixed sync copy only when its canonical sibling is
+  present and both envelopes and decoded payloads identify the same current-schema record. The
+  copy must be byte-identical or have a lower revision and no later timestamp. Scanning never
+  deletes or rewrites a copy. Missing originals, divergent equal revisions, newer copies and
+  unreadable records keep the normal read-only protection. This rule does not apply to transcripts.
 - Writes are atomic. Multi-record operations write an intent plus a recoverable completion marker,
   so a crash leaves either the old state or the new one, never a mixture.
 

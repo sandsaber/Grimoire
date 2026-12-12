@@ -107,6 +107,20 @@ export class VersionedRepository<TPayload> {
     return this.readUnlocked(recordId);
   }
 
+  /** Inspect a second filename without relaxing the identity check on normal reads or writes. */
+  async isRedundantCopy(
+    fileId: string,
+    originalId: string,
+    payloadId: (payload: TPayload) => string,
+  ): Promise<boolean> {
+    const original = await this.read(originalId);
+    if (original.kind !== 'current' || payloadId(original.record.payload) !== originalId) return false;
+    const copy = await this.readUnlocked(originalId, fileId);
+    if (copy.kind !== 'current' || payloadId(copy.record.payload) !== originalId) return false;
+    return copy.raw === original.raw
+      || (copy.record.revision < original.record.revision && copy.record.updatedAt <= original.record.updatedAt);
+  }
+
   async listRecordIds(): Promise<string[]> {
     const prefix = `${this.namespace}/`;
     const paths = await this.storage.list(this.namespace);
@@ -348,9 +362,9 @@ export class VersionedRepository<TPayload> {
       : null;
   }
 
-  private async readUnlocked(recordId: string): Promise<VersionedRecordReadResult<TPayload>> {
+  private async readUnlocked(recordId: string, fileId = recordId): Promise<VersionedRecordReadResult<TPayload>> {
     requireRecordId(recordId);
-    const path = getVersionedRecordPath(this.namespace, recordId, this.fileSuffix);
+    const path = getVersionedRecordPath(this.namespace, fileId, this.fileSuffix);
     const raw = await this.storage.read(path);
     if (raw === null) {
       return { kind: 'absent' };

@@ -392,6 +392,8 @@ const GENERAL_SETTINGS_SEARCH_KEYS: TranslationKey[] = [
   'settings.enableAutoScroll.name',
   'settings.conversations',
   'settings.autoTitle.name',
+  'settings.inlineSuggestions.name',
+  'settings.rawInlineSuggestions.name',
   'settings.content',
   'settings.userName.name',
   'settings.deferMathRenderingDuringStreaming.name',
@@ -2027,6 +2029,30 @@ export class GrimoireSettingTab extends PluginSettingTab {
             this.plugin.settings.enableAutoTitleGeneration = value;
             await this.plugin.saveSettings();
             this.update();
+          })
+      );
+
+    new Setting(container)
+      .setName(t('settings.inlineSuggestions.name'))
+      .setDesc(t('settings.inlineSuggestions.desc'))
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.enableInlineSuggestions)
+          .onChange(async (value) => {
+            this.plugin.settings.enableInlineSuggestions = value;
+            await this.plugin.saveSettings();
+          })
+      );
+
+    new Setting(container)
+      .setName(t('settings.rawInlineSuggestions.name'))
+      .setDesc(t('settings.rawInlineSuggestions.desc'))
+      .addToggle((toggle) =>
+        toggle
+          .setValue(this.plugin.settings.showRawInlineSuggestions)
+          .onChange(async (value) => {
+            this.plugin.settings.showRawInlineSuggestions = value;
+            await this.plugin.saveSettings();
           })
       );
 

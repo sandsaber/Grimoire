@@ -572,6 +572,15 @@
         "questionCountOne": "Grimoire stellt vor dem Fortfahren {count} Frage",
         "questionCountMany": "Grimoire stellt vor dem Fortfahren {count} Fragen"
       },
+      "suggestion": {
+        "apply": "Anwenden",
+        "reject": "Ablehnen",
+        "applied": "Angewendet",
+        "rejected": "Abgelehnt",
+        "conflict": "Die Notiz muss zugänglich sein und den Originaltext genau einmal enthalten.",
+        "failed": "Die Notiz konnte nicht gespeichert werden.",
+        "preparing": "Vorschlag wird vorbereitet…"
+      },
       "permission": {
         "required": "Berechtigung erforderlich",
         "commandPreview": "Befehlsvorschau: {command}",
@@ -766,6 +775,14 @@
     "autoTitle": {
       "name": "Konversationstitel automatisch generieren",
       "desc": "Generiert automatisch Konversationstitel nach der ersten Nutzernachricht."
+    },
+    "inlineSuggestions": {
+      "name": "Änderungsvorschläge im sicheren Modus",
+      "desc": "Bei Fragen zur Verbesserung einer Notiz erscheinen Vorschläge im Chat mit den Schaltflächen „Anwenden“ und „Ablehnen“."
+    },
+    "rawInlineSuggestions": {
+      "name": "Markdown-Quelltext in Vorschlägen anzeigen",
+      "desc": "Beim Vergleichen von Änderungen die Markdown-Syntax anzeigen."
     },
     "titleModel": {
       "name": "Titel-Generierungsmodell",
