@@ -2,6 +2,17 @@
 
 User-facing changes by release.
 
+## 2.0.20 - 2026-12-22
+
+### Fixed
+
+- Keep browser text selection, source filters, and settings controls compatible with Obsidian 1.16, including pop-out windows (#318, #325).
+
+### Improved
+
+- Update the Claude Agent SDK to 0.3.346 and the OpenCode client to 2.5.1 (#321, #323).
+- Update development tooling and patch `semver` and `parse5` security advisories (#322, #324, #325).
+
 ## 2.0.19 - 2026-12-12
 
 ### Added
