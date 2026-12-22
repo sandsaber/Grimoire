@@ -18,8 +18,9 @@ export interface RelevantNotesViewControls {
 }
 
 function isButtonElement(element: Element): element is HTMLButtonElement {
-  if (typeof element.instanceOf === 'function') {
-    return element.instanceOf(HTMLButtonElement);
+  const view = element.ownerDocument?.defaultView;
+  if (view) {
+    return element instanceof view.HTMLButtonElement;
   }
   return element.tagName === 'BUTTON';
 }
