@@ -4,7 +4,9 @@ const baseConfig = {
   testEnvironment: 'node',
   transform: {
     '^.+\\.tsx?$': ['ts-jest', { tsconfig: 'tsconfig.jest.json' }],
-    '^.+@opencode[/\\\\]client[/\\\\].+\\.js$': ['ts-jest', {
+    // Patched parse5 and entities are ESM-only. The release-bundle smoke test
+    // loads jsdom from CommonJS inside the Jest runtime.
+    '^.+(?:@opencode[/\\\\]client|parse5|entities)[/\\\\].+\\.js$': ['ts-jest', {
       tsconfig: { allowJs: true, esModuleInterop: true, module: 'CommonJS', target: 'ES2022' },
     }],
   },
@@ -20,7 +22,7 @@ const baseConfig = {
     '^@modelcontextprotocol/sdk/(.*)$': '<rootDir>/node_modules/@modelcontextprotocol/sdk/dist/cjs/$1',
   },
   transformIgnorePatterns: [
-    'node_modules/(?!(@anthropic-ai/claude-agent-sdk|@opencode/client)/)',
+    'node_modules/(?!(@anthropic-ai/claude-agent-sdk|@opencode/client|parse5|entities)/)',
   ],
 };
 

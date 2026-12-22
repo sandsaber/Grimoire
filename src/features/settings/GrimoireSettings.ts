@@ -300,8 +300,9 @@ function addHotkeySettingRow(
 }
 
 function isTextAreaElement(element: Element): element is HTMLTextAreaElement {
-  if (typeof element.instanceOf === 'function') {
-    return element.instanceOf(HTMLTextAreaElement);
+  const view = element.ownerDocument?.defaultView;
+  if (view) {
+    return element instanceof view.HTMLTextAreaElement;
   }
   return element.tagName === 'TEXTAREA';
 }
@@ -310,8 +311,9 @@ function isHtmlElement(element: Element | null): element is HTMLElement {
   if (!element) {
     return false;
   }
-  if (typeof element.instanceOf === 'function') {
-    return element.instanceOf(HTMLElement);
+  const view = element.ownerDocument?.defaultView;
+  if (view) {
+    return element instanceof view.HTMLElement;
   }
   return 'classList' in element;
 }
