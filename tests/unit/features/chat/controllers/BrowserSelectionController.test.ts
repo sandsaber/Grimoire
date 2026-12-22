@@ -200,6 +200,33 @@ describe('BrowserSelectionController', () => {
     containerEl.remove();
   });
 
+  it('reads active input text in another window', async () => {
+    const frame = document.createElement('iframe');
+    document.body.appendChild(frame);
+    try {
+      const frameDocument = frame.contentDocument!;
+      const foreignContainer = frameDocument.createElement('div');
+      const browserInput = frameDocument.createElement('textarea');
+      browserInput.value = 'alpha beta gamma';
+      foreignContainer.appendChild(browserInput);
+      frameDocument.body.appendChild(foreignContainer);
+      browserInput.focus();
+      browserInput.setSelectionRange(6, 10);
+      expect(browserInput instanceof HTMLTextAreaElement).toBe(false);
+      app.workspace.getMostRecentLeaf.mockReturnValue({
+        view: { ...app.workspace.activeLeaf.view, containerEl: foreignContainer },
+      });
+
+      controller.start();
+      jest.advanceTimersByTime(250);
+      await flushMicrotasks();
+
+      expect(controller.getContext()?.selectedText).toBe('beta');
+    } finally {
+      frame.remove();
+    }
+  });
+
   it('clears selection when clear is called', async () => {
     controller.start();
     jest.advanceTimersByTime(250);

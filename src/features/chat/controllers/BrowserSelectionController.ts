@@ -10,8 +10,9 @@ type BrowserLikeWebview = HTMLElement & {
 };
 
 function isTextSelectionInput(element: Element): element is HTMLInputElement | HTMLTextAreaElement {
-  if (typeof element.instanceOf === 'function') {
-    return element.instanceOf(HTMLTextAreaElement) || element.instanceOf(HTMLInputElement);
+  const view = element.ownerDocument?.defaultView;
+  if (view) {
+    return element instanceof view.HTMLTextAreaElement || element instanceof view.HTMLInputElement;
   }
   return element.tagName === 'TEXTAREA' || element.tagName === 'INPUT';
 }
