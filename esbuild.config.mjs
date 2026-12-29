@@ -15,6 +15,7 @@ import rendererSafeUnrefHelpers from './scripts/rendererSafeUnref.js';
 
 const {
   findUnsafeTimerUnrefSites,
+  patchClaudeShutdownTimers,
   patchRendererUnsafeUnrefSites,
 } = rendererSafeUnrefHelpers;
 
@@ -69,8 +70,8 @@ function replaceImportedAliasCall(contents, importName, moduleNamePattern, repla
   return nextContents;
 }
 
-const patchClaudeSdkImportMeta = {
-  name: 'patch-claude-sdk-import-meta',
+const patchClaudeSdk = {
+  name: 'patch-claude-sdk',
   setup(build) {
     build.onLoad(
       { filter: /[\\/]node_modules[\\/]@anthropic-ai[\\/]claude-agent-sdk[\\/]sdk\.mjs$/ },
@@ -90,6 +91,7 @@ const patchClaudeSdkImportMeta = {
           '__filename',
         );
 
+        contents = patchClaudeShutdownTimers(contents);
         const remainingImportMetaUrl = (contents.match(/import\.meta\.url/g) || []).length;
         if (remainingImportMetaUrl > 0) {
           return {
@@ -174,7 +176,7 @@ const copyToObsidian = {
 const context = await esbuild.context({
   entryPoints: ['src/main.ts'],
   bundle: true,
-  plugins: [patchCodexSdkImportMeta, patchClaudeSdkImportMeta, patchRendererUnsafeUnref, copyToObsidian],
+  plugins: [patchCodexSdkImportMeta, patchClaudeSdk, patchRendererUnsafeUnref, copyToObsidian],
   external: [
     '@codemirror/state',
     '@codemirror/view',

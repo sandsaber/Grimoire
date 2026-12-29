@@ -8,6 +8,18 @@ const {
 } = rendererSafeUnrefHelpers;
 
 describe('rendererSafeUnref helpers', () => {
+  it('guards only the Claude SDK 0.3.353 shutdown timers before bundling', () => {
+    const shutdown = [
+      'let u=process.platform==="win32",d=(p,f)=>{if(this.spawnFailed||p.exitCode!==null||p.signalCode!=null){f();return}',
+      'if(u){setTimeout((g,m)=>{if(g.exitCode===null)g.kill("SIGKILL");m()},5000,p,f).unref();return}',
+      'p.kill("SIGTERM"),setTimeout((g)=>{if(g.exitCode===null)g.kill("SIGKILL")},5000,p).unref(),f()};',
+      'if(i.once("exit",()=>Oh.untrack(i)),e||n)setImmediate(d,i,l);else setTimeout(d,kft,i,l).unref()',
+    ].join('');
+    const unrelated = ';setTimeout(other,delay,i,l).unref()';
+    const patched = rendererSafeUnrefHelpers.patchClaudeShutdownTimers(shutdown + unrelated);
+    expect(patched).toBe(shutdown.replaceAll('.unref()', '.unref?.()') + unrelated);
+  });
+
   it('patches the known unsafe timer .unref() bundle sites', () => {
     const input = [
       'if ($ && !$.killed && $.exitCode === null) setTimeout((X) => {',

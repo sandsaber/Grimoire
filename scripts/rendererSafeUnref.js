@@ -199,6 +199,19 @@ const UNSAFE_TIMER_UNREF_PATTERNS = [
 
 const TIMER_CALL_PREFIXES = ['setTimeout(', 'setInterval('];
 
+// SDK 0.3.353 shares the close callback between setImmediate and setTimeout.
+// Match the SDK source once, before esbuild rewrites the branches differently
+// for development and production. Unknown timer shapes still fail bundle review.
+function patchClaudeShutdownTimers(contents) {
+  return contents
+    .replace(/(setTimeout\(\(([\w$]+),([\w$]+)\)=>\{if\(\2\.exitCode===null\)\2\.kill\("SIGKILL"\);\3\(\)\},5000,[\w$]+,[\w$]+\))\.unref\(\)/g,
+      '$1.unref?.()')
+    .replace(/(setTimeout\(\(([\w$]+)\)=>\{if\(\2\.exitCode===null\)\2\.kill\("SIGKILL"\)\},5000,[\w$]+\))\.unref\(\)/g,
+      '$1.unref?.()')
+    .replace(/(setImmediate\(([\w$]+),([\w$]+),([\w$]+)\);else setTimeout\(\2,[\w$]+,\3,\4\))\.unref\(\)/g,
+      '$1.unref?.()');
+}
+
 function patchRendererUnsafeUnrefSites(contents) {
   let nextContents = contents;
   const appliedPatches = [];
@@ -314,5 +327,6 @@ function findMatchingParen(contents, openParenIndex) {
 
 module.exports = {
   findUnsafeTimerUnrefSites,
+  patchClaudeShutdownTimers,
   patchRendererUnsafeUnrefSites,
 };
