@@ -2,6 +2,17 @@
 
 User-facing changes by release.
 
+## 2.0.21 - 2026-12-30
+
+### Fixed
+
+- Keep Claude sessions compatible with Obsidian's browser timers when shutting down the CLI process (#330).
+
+### Improved
+
+- Update the Claude Agent SDK to 0.3.353, the OpenCode client to 2.6.6, and the MCP SDK to 1.32.3 (#328, #329, #330).
+- Patch security advisories in Hono and the development dependency `minimatch`.
+
 ## 2.0.20 - 2026-12-22
 
 ### Fixed

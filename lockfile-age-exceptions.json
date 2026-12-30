@@ -3,45 +3,15 @@
   "exceptions": [
     {
       "package": "minimatch",
-      "version": "11.0.10",
-      "reason": "First fixed release for GHSA-3924-r96c-gp9w in the development tooling graph.",
-      "expiresAt": "2026-12-07T19:39:15.988Z"
+      "version": "11.0.25",
+      "reason": "First patched 11.x release for GHSA-p9q2-3w37-w9wr in ESLint and Jest tooling.",
+      "expiresAt": "2027-01-01T21:29:13.651Z"
     },
     {
-      "package": "cross-spawn",
-      "version": "7.1.2",
-      "reason": "Patches Windows command and argument injection (GHSA-ghv9-86vm-4v8m, GHSA-m6qr-m48x-3xhh, GHSA-w3gc-668g-rf8f) for MCP SDK and tooling callers on 7.x.",
-      "expiresAt": "2026-12-06T03:57:00.653Z"
-    },
-    {
-      "package": "body-parser",
-      "version": "2.4.0",
-      "reason": "Security fix for GHSA-27r3-jxmh-p828; 2.4.0 is the first compatible fixed release. Expires at its natural seven-day eligibility.",
-      "expiresAt": "2026-10-29T11:39:38.614Z"
-    },
-    {
-      "package": "fast-uri",
-      "version": "3.1.9",
-      "reason": "Security fix for GHSA-w74x-v6f9-j3xg, GHSA-xhq7-xmqj-769h, GHSA-wjr9-j795-jxcr, and GHSA-333x-w4r6-6crp; 3.1.9 is the first compatible fixed release. Expires at its natural seven-day eligibility.",
-      "expiresAt": "2026-10-26T23:05:26.357Z"
-    },
-    {
-      "package": "glob",
-      "version": "14.0.2",
-      "reason": "Security fix for GHSA-3g3m-2fjr-6pw4; first fixed glob release, used only by development tooling. Expires at natural seven-day eligibility.",
-      "expiresAt": "2026-11-03T22:07:00.325Z"
-    },
-    {
-      "package": "minimatch",
-      "version": "11.0.1",
-      "reason": "Security fix for GHSA-g3hv-75wg-m249; modern development consumers use the patched API. Expires at natural seven-day eligibility.",
-      "expiresAt": "2026-11-03T22:26:03.755Z"
-    },
-    {
-      "package": "path-scurry",
-      "version": "3.0.0",
-      "reason": "Required dependency of glob 14.0.2, admitted with the fix for GHSA-3g3m-2fjr-6pw4. Expires at natural seven-day eligibility.",
-      "expiresAt": "2026-11-03T21:14:48.842Z"
+      "package": "@isaacs/nonrecursive-glob-match",
+      "version": "1.1.13",
+      "reason": "Minimum dependency required by minimatch 11.0.25 for GHSA-p9q2-3w37-w9wr.",
+      "expiresAt": "2027-01-01T17:58:56.614Z"
     }
   ]
 }
