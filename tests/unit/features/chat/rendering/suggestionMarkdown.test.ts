@@ -40,6 +40,21 @@ describe('rendered note suggestions', () => {
     expect(after.textContent).not.toContain('**');
   });
 
+  it('keeps highlights in the preview document when rendered in another window', async () => {
+    const frame = document.body.appendChild(document.createElement('iframe'));
+    try {
+      const doc = frame.contentDocument!;
+      const preview = doc.createElement('div');
+      const render = async (_app: App, source: string, el: HTMLElement) => { el.textContent = source; };
+      jest.mocked(MarkdownRenderer.render).mockImplementationOnce(render).mockImplementationOnce(render);
+      expect(await renderSuggestionMarkdown(app, component, { ...edit, before: 'old', after: 'new' }, before, preview)).toBe(true);
+      expect(preview.querySelector('.grimoire-diff-ins')?.ownerDocument).toBe(doc);
+      expect(preview.textContent).toBe('new');
+    } finally {
+      frame.remove();
+    }
+  });
+
   it('tracks multiple edits in one text node and leaves surrounding words intact', async () => {
     const text = { ...edit, before: 'old and cold and slow', after: 'new and warm and fast' };
     const render = async (_app: App, source: string, el: HTMLElement) => { el.textContent = source; };

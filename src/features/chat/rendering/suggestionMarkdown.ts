@@ -47,8 +47,7 @@ function highlight(passage: Passage, ops: DiffOp[], kind: 'delete' | 'insert'): 
           entry.node = part.splitText(end - Math.max(start, offset));
           entry.start = end;
         }
-        const span = node.ownerDocument.createElement('span');
-        span.className = kind === 'delete' ? 'grimoire-diff-del' : 'grimoire-diff-ins';
+        const span = createSpan({ cls: kind === 'delete' ? 'grimoire-diff-del' : 'grimoire-diff-ins' });
         part.replaceWith(span);
         span.appendChild(part);
       }

@@ -17,14 +17,6 @@ export interface RelevantNotesViewControls {
   shownCountEl?: HTMLElement;
 }
 
-function isButtonElement(element: Element): element is HTMLButtonElement {
-  const view = element.ownerDocument?.defaultView;
-  if (view) {
-    return element instanceof view.HTMLButtonElement;
-  }
-  return element.tagName === 'BUTTON';
-}
-
 export class RelevantNotesView {
   private filter: RelevantNotesSourceFilter = 'all';
   private linkedNotes: RelevantNote[] = [];
@@ -129,8 +121,7 @@ export class RelevantNotesView {
   }
 
   private getFilterButtons(filtersEl: HTMLElement): HTMLButtonElement[] {
-    return Array.from(filtersEl.querySelectorAll('[data-source-filter]'))
-      .filter(isButtonElement);
+    return Array.from(filtersEl.querySelectorAll<HTMLButtonElement>('button[data-source-filter]'));
   }
 
   private getVisibleSources(): Array<{

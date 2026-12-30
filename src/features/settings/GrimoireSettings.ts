@@ -299,25 +299,6 @@ function addHotkeySettingRow(
   item.addEventListener('click', () => openHotkeySettings(app));
 }
 
-function isTextAreaElement(element: Element): element is HTMLTextAreaElement {
-  const view = element.ownerDocument?.defaultView;
-  if (view) {
-    return element instanceof view.HTMLTextAreaElement;
-  }
-  return element.tagName === 'TEXTAREA';
-}
-
-function isHtmlElement(element: Element | null): element is HTMLElement {
-  if (!element) {
-    return false;
-  }
-  const view = element.ownerDocument?.defaultView;
-  if (view) {
-    return element instanceof view.HTMLElement;
-  }
-  return 'classList' in element;
-}
-
 const PROVIDER_SETTING_COPY: Record<ProviderId, {
   descKey: TranslationKey;
   name: string;
@@ -1887,18 +1868,7 @@ export class GrimoireSettingTab extends PluginSettingTab {
 
   private markTextareaRows(containerEl: HTMLElement): void {
     for (const element of containerEl.querySelectorAll('textarea')) {
-      if (!isTextAreaElement(element)) {
-        continue;
-      }
-
-      const settingItem = element.closest('.setting-item');
-      if (isHtmlElement(settingItem)) {
-        if (typeof settingItem.addClass === 'function') {
-          settingItem.addClass('grimoire-settings-textarea-row');
-        } else {
-          settingItem.classList.add('grimoire-settings-textarea-row');
-        }
-      }
+      element.closest('.setting-item')?.classList.add('grimoire-settings-textarea-row');
     }
   }
 

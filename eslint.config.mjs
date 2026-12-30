@@ -79,6 +79,17 @@ export default defineConfig([
     rules: {
       ...projectObsidianRuleOverrides,
       'no-console': 'error',
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'BinaryExpression[operator="instanceof"][right.property.name=/^HTML.*Element$/]',
+          message: 'Use a DOM selector or a cross-window element check.',
+        },
+        {
+          selector: 'CallExpression[callee.object.property.name="ownerDocument"][callee.property.name="createElement"]',
+          message: 'Use an Obsidian element creation helper.',
+        },
+      ],
     },
   },
   {
